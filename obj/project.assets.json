@@ -1,30 +1,66 @@
 {
   "version": 3,
   "targets": {
-    "net9.0": {}
+    "net9.0": {
+      "Spectre.Console/0.51.1": {
+        "type": "package",
+        "compile": {
+          "lib/net9.0/Spectre.Console.dll": {
+            "related": ".xml"
+          }
+        },
+        "runtime": {
+          "lib/net9.0/Spectre.Console.dll": {
+            "related": ".xml"
+          }
+        }
+      }
+    }
   },
-  "libraries": {},
+  "libraries": {
+    "Spectre.Console/0.51.1": {
+      "sha512": "84xNywgnaG8XgOypnZAL+EZUbhCGE0umj7fuMrSI6esdE74HYHRoeBioeMUJXPiCt7iBDKHLwiBcg0IliYIIxA==",
+      "type": "package",
+      "path": "spectre.console/0.51.1",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "README.md",
+        "lib/net8.0/Spectre.Console.dll",
+        "lib/net8.0/Spectre.Console.xml",
+        "lib/net9.0/Spectre.Console.dll",
+        "lib/net9.0/Spectre.Console.xml",
+        "lib/netstandard2.0/Spectre.Console.dll",
+        "lib/netstandard2.0/Spectre.Console.xml",
+        "logo.png",
+        "spectre.console.0.51.1.nupkg.sha512",
+        "spectre.console.nuspec"
+      ]
+    }
+  },
   "projectFileDependencyGroups": {
-    "net9.0": []
+    "net9.0": [
+      "Spectre.Console >= 0.51.1"
+    ]
   },
   "packageFolders": {
-    "C:\\Users\\jmfdusq\\.nuget\\packages\\": {},
+    "C:\\Users\\jmfxyec\\.nuget\\packages\\": {},
     "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\jmfdusq\\Downloads\\code-jams\\code-jam-2\\codejam2\\codejam2.csproj",
+      "projectUniqueName": "C:\\Users\\jmfxyec\\OneDrive - JM Family Enterprises\\Desktop\\Academy\\CodeJams\\codejam2\\codejam2.csproj",
       "projectName": "codejam2",
-      "projectPath": "C:\\Users\\jmfdusq\\Downloads\\code-jams\\code-jam-2\\codejam2\\codejam2.csproj",
-      "packagesPath": "C:\\Users\\jmfdusq\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\jmfdusq\\Downloads\\code-jams\\code-jam-2\\codejam2\\obj\\",
+      "projectPath": "C:\\Users\\jmfxyec\\OneDrive - JM Family Enterprises\\Desktop\\Academy\\CodeJams\\codejam2\\codejam2.csproj",
+      "packagesPath": "C:\\Users\\jmfxyec\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\jmfxyec\\OneDrive - JM Family Enterprises\\Desktop\\Academy\\CodeJams\\codejam2\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
       ],
       "configFilePaths": [
-        "C:\\Users\\jmfdusq\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Users\\jmfxyec\\AppData\\Roaming\\NuGet\\NuGet.Config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
@@ -56,6 +92,12 @@
     "frameworks": {
       "net9.0": {
         "targetAlias": "net9.0",
+        "dependencies": {
+          "Spectre.Console": {
+            "target": "Package",
+            "version": "[0.51.1, )"
+          }
+        },
         "imports": [
           "net461",
           "net462",

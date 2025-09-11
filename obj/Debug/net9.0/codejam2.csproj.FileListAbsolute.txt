@@ -13,3 +13,6 @@ C:\Users\jmfxyec\OneDrive - JM Family Enterprises\Desktop\Academy\CodeJams\codej
 C:\Users\jmfxyec\OneDrive - JM Family Enterprises\Desktop\Academy\CodeJams\codejam2\obj\Debug\net9.0\codejam2.pdb
 C:\Users\jmfxyec\OneDrive - JM Family Enterprises\Desktop\Academy\CodeJams\codejam2\obj\Debug\net9.0\codejam2.genruntimeconfig.cache
 C:\Users\jmfxyec\OneDrive - JM Family Enterprises\Desktop\Academy\CodeJams\codejam2\obj\Debug\net9.0\ref\codejam2.dll
+C:\Users\jmfxyec\OneDrive - JM Family Enterprises\Desktop\Academy\CodeJams\codejam2\obj\Debug\net9.0\codejam2.csproj.AssemblyReference.cache
+C:\Users\jmfxyec\OneDrive - JM Family Enterprises\Desktop\Academy\CodeJams\codejam2\bin\Debug\net9.0\Spectre.Console.dll
+C:\Users\jmfxyec\OneDrive - JM Family Enterprises\Desktop\Academy\CodeJams\codejam2\obj\Debug\net9.0\codejam2.csproj.Up2Date
