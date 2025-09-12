@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Diagnostics; // ← for Stopwatch
 using SColor = Spectre.Console.Color;
 
 class Program
@@ -63,111 +64,113 @@ class Program
         AnsiConsole.MarkupLine("[grey]Thanks for playing![/]");
     }
 
-
-
     static void PlayRound(decimal bet)
     {
         // Lock the stake
         Balance -= bet;
 
-        var rng = new Random();
-        const double MinCrash = 1.20;
+        const double targetMult = 20.00;     // Visual max of the simple line graph
+        const double secondsToReach20x = 12; // ← MAIN SPEED KNOB (bigger = slower climb)
+        const int    tickDelayMs        = 25; // frame pacing (smoothness)
+
+        // Random crash point in [1.00, 20.00]; round to 2 decimals.
+        // Change MinCrash to 1.20 if you never want instant busts.
+        const double MinCrash = 1.00;
         const double MaxCrash = 20.00;
+        var rng = new Random();
         double crashPoint = Math.Round(MinCrash + rng.NextDouble() * (MaxCrash - MinCrash), 2);
 
-        double mult = 1.00;
-        const double step = 0.01; // hundredths
         bool cashedOut = false;
         bool busted = false;
+        bool won = false;
+        double finalMult = 1.0;
 
-        var points = new List<double>();
         var graphPanel = new Panel("").Header("Multiplier").Border(BoxBorder.Rounded).Expand();
         var statusPanel = new Panel("").Border(BoxBorder.Rounded).Expand();
 
-        double finalMult = mult;
-        double yMaxSeen = 1.0; // monotonic Y-scale (doesn't reveal future bust)
-
         AnsiConsole.Live(new Rows(graphPanel, statusPanel)).Start(ctx =>
         {
+            int width  = Math.Clamp(AnsiConsole.Profile.Width - 12, 50, 160);
+            int height = Math.Clamp((int)(AnsiConsole.Profile.Height * 0.35), 12, 22);
+
+            var sw = Stopwatch.StartNew();
+
             while (true)
             {
                 // Non-blocking cash-out (Space)
-                if (Console.KeyAvailable)
+                while (Console.KeyAvailable)
                 {
                     var key = Console.ReadKey(intercept: true).Key;
                     if (key == ConsoleKey.Spacebar) cashedOut = true;
                 }
 
-                points.Add(mult);
-                if (mult > yMaxSeen) yMaxSeen = mult;
-                busted = mult >= crashPoint;
+                // progress grows linearly with time, not columns
+                double progress = Math.Min(1.0, sw.Elapsed.TotalSeconds / secondsToReach20x);
+                double mult = 1.0 + (targetMult - 1.0) * progress;
 
-                // Graph size
-                int width = Math.Clamp(AnsiConsole.Profile.Width - 12, 50, 160);
-                int height = Math.Clamp((int)(AnsiConsole.Profile.Height * 0.35), 12, 22);
+                // Crash when reaching the random crash point
+                if (mult >= crashPoint)
+                {
+                    mult = crashPoint;
+                    busted = true;
+                }
 
-                // Y auto-scales to the highest multiplier seen so far (plus a bit of headroom)
-                double yMax = Math.Max(1.0, yMaxSeen) * 1.08;
+                // Number of columns to draw, based on time progress
+                int drawnCols = Math.Max(1, (int)Math.Round(progress * (width - 1)) + 1);
+                string graphMarkup = DrawUpwardLine(width, height, drawnCols);
 
-                // Stake-like line graph
-                string graphMarkup = BuildLineGraphGrid(points, yMax, width, height, blinkOn: false, crashed: false);
-
-                // Pulsing CASH OUT "button"
-                bool pulse = (DateTime.UtcNow.Millisecond / 250) % 2 == 0;
-                string button = pulse
-                    ? "[black on lime]   CASH OUT 💸   [/]"
-                    : "[white on green]   CASH OUT 💸   [/]";
-
-                // ⬇️ Notice: no bust value shown anywhere
                 graphPanel = new Panel(new Markup(graphMarkup))
                     .Header($"Bal: [green]{Balance:C}[/]  |  Bet: [yellow]{bet:C}[/]  |  x{mult:F2}")
                     .Border(BoxBorder.Rounded).Expand();
 
+                bool pulse = (DateTime.UtcNow.Millisecond / 250) % 2 == 0;
+                string button = pulse ? "[black on lime]   CASH OUT 💸   [/]" : "[white on green]   CASH OUT 💸   [/]";
+
                 string state = busted
                     ? $"[bold red]💥 CRASHED at x{mult:F2}[/]"
-                    : cashedOut
-                        ? $"[bold lime]✅ CASHED OUT at x{mult:F2}[/]"
-                        : $"Press [yellow]Space[/] to {button}";
+                    : (cashedOut ? $"[bold lime]✅ CASHED OUT at x{mult:F2}[/]" : $"Press [yellow]Space[/] to {button}");
 
-                statusPanel = new Panel(new Markup(state + "\n[grey]Graph shows entire history (Y auto-scales).[/]"))
+                statusPanel = new Panel(new Markup(state))
                     .Border(BoxBorder.Double).Expand();
 
                 ctx.UpdateTarget(new Rows(graphPanel, statusPanel));
                 ctx.Refresh();
 
-                if (busted || cashedOut)
+                if (busted || cashedOut || progress >= 1.0)
                 {
                     finalMult = mult;
+                    won = cashedOut && !busted;
 
-                    // Blink the line red a few times on crash
+                    // Quick blink if busted
                     if (busted)
                     {
-                        for (int i = 0; i < 8; i++) // ~1s blink
+                        for (int i = 0; i < 6; i++)
                         {
-                            bool on = (i % 2 == 0);
-                            string blinkGraph = BuildLineGraphGrid(points, yMax, width, height, blinkOn: on, crashed: true);
-                            graphPanel = new Panel(new Markup(blinkGraph))
-                                .Header($"Bal: [green]{Balance:C}[/]  |  Bet: [yellow]{bet:C}[/]  |  x{mult:F2}")
+                            string g = DrawUpwardLine(width, height, drawnCols);
+                            string tinted = i % 2 == 0 ? g.Replace("[yellow1]", "[red]") : g;
+
+                            graphPanel = new Panel(new Markup(tinted))
+                                .Header($"Bal: [green]{Balance:C}[/]  |  Bet: [yellow]{bet:C}[/]  |  x{finalMult:F2}")
                                 .Border(BoxBorder.Rounded).Expand();
 
-                            statusPanel = new Panel(new Markup($"[bold red]💥 CRASHED at x{mult:F2}[/]"))
+                            statusPanel = new Panel(new Markup($"[bold red]💥 CRASHED at x{finalMult:F2}[/]"))
                                 .Border(BoxBorder.Double).Expand();
 
                             ctx.UpdateTarget(new Rows(graphPanel, statusPanel));
                             ctx.Refresh();
-                            Thread.Sleep(120);
+                            Thread.Sleep(100);
                         }
                     }
+
                     break;
                 }
 
-                mult = Math.Round(mult + step, 2);
-                Thread.Sleep(10); // ~100 updates/sec for smooth hundredths
+                Thread.Sleep(tickDelayMs);
             }
         });
 
         // Payouts + final balance
-        if (cashedOut && !busted)
+        if (won)
         {
             decimal win = Math.Round(bet * (decimal)finalMult, 2);
             decimal profit = win - bet;
@@ -182,114 +185,43 @@ class Program
         AnsiConsole.MarkupLine($"[bold]Current Balance:[/] [green]{Balance:C}[/]");
     }
 
-    static double[] BucketizeMax(List<double> data, int width)
+    // Draw a straight, rising line from bottom-left to top-right,
+    // colored consistently; deterministic and tiny.
+    static string DrawUpwardLine(int width, int height, int drawnCols)
     {
-        var cols = new double[width];
-        if (data.Count <= width)
-        {
-            for (int i = 0; i < data.Count; i++)
-            {
-                cols[i] = Math.Max(cols[i], data[i]);
-            }
-            // remaining columns stay 0 (empty space)
-            return cols;
-        }
-
-        double bucket = (double)data.Count / width;
-        for (int x = 0; x < width; x++)
-        {
-            int start = (int)Math.Floor(x * bucket);
-            int end = (int)Math.Floor((x + 1) * bucket);
-            if (end <= start) end = start + 1;
-            double m = 0;
-            for (int i = start; i < end && i < data.Count; i++)
-                if (data[i] > m) m = data[i];
-            cols[x] = m;
-        }
-        return cols;
-    }
-
-    static string BuildLineGraphGrid(List<double> data, double maxY, int width, int height, bool blinkOn, bool crashed)
-    {
-        if (maxY <= 0) maxY = 1;
-        if (width <= 0 || height <= 0 || data.Count == 0) return "";
-
-        // 1) Bucketize history to 'width' columns using max to preserve spikes
-        var cols = BucketizeMax(data, width);
-
-        // 2) Map column values to grid rows (0 = top, height-1 = bottom)
-        var yRows = new int[width];
-        for (int x = 0; x < width; x++)
-        {
-            double norm = Math.Clamp(cols[x] / maxY, 0, 1);
-            int row = (int)Math.Round((1.0 - norm) * (height - 1)); // higher value -> higher on screen
-            yRows[x] = row;
-        }
-
-        // 3) Prepare grid
+        drawnCols = Math.Clamp(drawnCols, 1, width);
         var grid = new char[height, width];
-        var color = new string[height, width];
 
-        string lineColor = (crashed && blinkOn) ? "red" : "yellow1";
-        string pointColor = (crashed && blinkOn) ? "red" : "aqua";
-        string bridgeColor = (crashed && blinkOn) ? "red" : "yellow1";
-
-        // 4) Draw polyline across columns
-        //    We connect prev -> curr with a slope glyph (╱╲─) and vertical bridges for big jumps.
-        if (width > 0)
+        for (int x = 0; x < drawnCols; x++)
         {
-            // Put an initial dot
-            int y0 = yRows[0];
-            grid[y0, 0] = '•';
-            color[y0, 0] = lineColor;
-
-            for (int x = 1; x < width; x++)
+            double t = (double)x / (width - 1);                // 0..1
+            int y = height - 1 - (int)Math.Round(t * (height - 1));
+            // simple connection to previous point
+            if (x > 0)
             {
-                int yPrev = yRows[x - 1];
-                int yCurr = yRows[x];
-
-                // vertical bridge (if jump > 1 row)
-                int yMin = Math.Min(yPrev, yCurr);
-                int yMax = Math.Max(yPrev, yCurr);
-                for (int y = yMin + 1; y < yMax; y++)
-                {
-                    grid[y, x] = '│';
-                    color[y, x] = bridgeColor;
-                }
-
-                // slope char for the step into this column
-                char ch = (yCurr == yPrev) ? '─' : (yCurr < yPrev ? '╱' : '╲');
-                grid[yCurr, x] = ch;
-                color[yCurr, x] = lineColor;
+                int yPrev = height - 1 - (int)Math.Round((double)(x - 1) / (width - 1) * (height - 1));
+                grid[y, x] = (y == yPrev) ? '─' : (y < yPrev ? '╱' : '╲');
             }
-
-            // 5) Highlight current point (rightmost column)
-            int lastX = width - 1;
-            int lastY = yRows[lastX];
-            grid[lastY, lastX] = '●';
-            color[lastY, lastX] = pointColor;
+            else
+            {
+                grid[y, x] = '•';
+            }
         }
 
-        // 6) Render with axes
         var sb = new System.Text.StringBuilder();
         for (int row = 0; row < height; row++)
         {
-            sb.Append("[grey]│[/]");                        // Y-axis
+            sb.Append("[grey]│[/]");
             for (int x = 0; x < width; x++)
             {
                 char ch = grid[row, x];
-                if (ch == '\0') { sb.Append(' '); continue; }
-
-                string c = color[row, x] ?? lineColor;
-                sb.Append('[').Append(c).Append(']').Append(ch).Append("[/]");
+                sb.Append(ch == '\0' ? ' ' : $"[yellow1]{ch}[/]");
             }
             sb.Append('\n');
         }
-        sb.Append("[grey]└").Append(new string('─', width)).Append("[/]"); // X-axis
+        sb.Append("[grey]└").Append(new string('─', width)).Append("[/]");
         return sb.ToString();
     }
-
-
 
     // Welcome art when program first loads
     // Purely for visuals using `Spectre.Console` Lib
@@ -330,7 +262,6 @@ class Program
         AnsiConsole.WriteLine();
         AnsiConsole.WriteLine();
 
-
         // Start box telling the user to hit 'enter to begin'
         var panel = new Panel("[bold cyan]Press Enter to begin[/]\n[dim]You can quit later with 'q' at the prompt[/]")
         {
@@ -342,6 +273,5 @@ class Program
         panel.Header = new PanelHeader("[cyan]Let’s play![/]", Justify.Center);
 
         AnsiConsole.Write(Align.Center(panel));
-
     }
 }
