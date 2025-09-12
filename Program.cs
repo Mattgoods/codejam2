@@ -78,10 +78,11 @@ class Program
         bool busted = false;
 
         var points = new List<double>();
-        var graphPanel = new Panel("").Header("Multiplier Graph").Border(BoxBorder.Rounded).Expand();
+        var graphPanel = new Panel("").Header("Multiplier").Border(BoxBorder.Rounded).Expand();
         var statusPanel = new Panel("").Border(BoxBorder.Rounded).Expand();
 
         double finalMult = mult;
+        double yMaxSeen = 1.0; // monotonic Y-scale (doesn't reveal future bust)
 
         AnsiConsole.Live(new Rows(graphPanel, statusPanel)).Start(ctx =>
         {
@@ -95,18 +96,18 @@ class Program
                 }
 
                 points.Add(mult);
+                if (mult > yMaxSeen) yMaxSeen = mult;
                 busted = mult >= crashPoint;
 
-                // Size the graph
+                // Graph size
                 int width = Math.Clamp(AnsiConsole.Profile.Width - 12, 50, 160);
-                int height = Math.Clamp((int)(AnsiConsole.Profile.Height * 0.25), 10, 18); // nice tall graph
+                int height = Math.Clamp((int)(AnsiConsole.Profile.Height * 0.35), 12, 22);
 
-                // Y auto-scales to the current max we care about
-                double yMax = Math.Max(crashPoint, Math.Max(1.0, mult));
+                // Y auto-scales to the highest multiplier seen so far (plus a bit of headroom)
+                double yMax = Math.Max(1.0, yMaxSeen) * 1.08;
 
-                // Build a multi-row graph; turns red while blinking after bust
-                bool blinkOn = false;
-                string graphMarkup = BuildGraphGrid(points, yMax, width, height, blinkOn: false, crashed: false);
+                // Stake-like line graph
+                string graphMarkup = BuildLineGraphGrid(points, yMax, width, height, blinkOn: false, crashed: false);
 
                 // Pulsing CASH OUT "button"
                 bool pulse = (DateTime.UtcNow.Millisecond / 250) % 2 == 0;
@@ -114,8 +115,9 @@ class Program
                     ? "[black on lime]   CASH OUT 💸   [/]"
                     : "[white on green]   CASH OUT 💸   [/]";
 
+                // ⬇️ Notice: no bust value shown anywhere
                 graphPanel = new Panel(new Markup(graphMarkup))
-                    .Header($"Bal: [green]{Balance:C}[/]  |  Bet: [yellow]{bet:C}[/]  |  x{mult:F2}  (Bust ≈ [red]x{crashPoint:F2}[/])")
+                    .Header($"Bal: [green]{Balance:C}[/]  |  Bet: [yellow]{bet:C}[/]  |  x{mult:F2}")
                     .Border(BoxBorder.Rounded).Expand();
 
                 string state = busted
@@ -134,15 +136,15 @@ class Program
                 {
                     finalMult = mult;
 
-                    // Blink the graph red a few times on crash
+                    // Blink the line red a few times on crash
                     if (busted)
                     {
                         for (int i = 0; i < 8; i++) // ~1s blink
                         {
                             bool on = (i % 2 == 0);
-                            string blinkGraph = BuildGraphGrid(points, yMax, width, height, blinkOn: on, crashed: true);
+                            string blinkGraph = BuildLineGraphGrid(points, yMax, width, height, blinkOn: on, crashed: true);
                             graphPanel = new Panel(new Markup(blinkGraph))
-                                .Header($"Bal: [green]{Balance:C}[/]  |  Bet: [yellow]{bet:C}[/]  |  x{mult:F2}  (Bust ≈ [red]x{crashPoint:F2}[/])")
+                                .Header($"Bal: [green]{Balance:C}[/]  |  Bet: [yellow]{bet:C}[/]  |  x{mult:F2}")
                                 .Border(BoxBorder.Rounded).Expand();
 
                             statusPanel = new Panel(new Markup($"[bold red]💥 CRASHED at x{mult:F2}[/]"))
@@ -177,6 +179,7 @@ class Program
         AnsiConsole.MarkupLine($"[bold]Current Balance:[/] [green]{Balance:C}[/]");
     }
 
+
     // Render entire history within available width by resampling data to columns.
     // Uses Unicode block levels U+2581..U+2588 to approximate height.
     static string BuildBarsFull(List<double> data, double max, int width)
@@ -210,34 +213,54 @@ class Program
         if (maxY <= 0) maxY = 1;
         if (width <= 0 || height <= 0 || data.Count == 0) return "";
 
-        // Bucketize to width and take max per bucket (preserves spikes)
+        // Bucketize entire history into 'width' columns, preserving spikes via max.
         var cols = BucketizeMax(data, width);
 
-        // Build grid (top → bottom). Left Y-axis + bottom X-axis for “real chart” feel.
-        var sb = new System.Text.StringBuilder();
-        string colColor = (crashed && blinkOn) ? "red" : "deepskyblue1";
+        // Convert each column's value to a vertical height (0..height)
+        var h = new int[width];
+        for (int x = 0; x < width; x++)
+            h[x] = (int)Math.Clamp(Math.Round(cols[x] / maxY * height), 0, height);
 
-        for (int row = height; row >= 1; row--)
+        // Rightmost (current) column index to highlight
+        int lastIdx = (data.Count <= width) ? Math.Max(0, data.Count - 1) : width - 1;
+
+        var sb = new System.Text.StringBuilder();
+
+        // Draw from TOP row to BOTTOM row so the bars "fill upward"
+        for (int row = height - 1; row >= 0; row--)
         {
-            double threshold = maxY * row / height;
             sb.Append("[grey]│[/]"); // Y-axis
+
             for (int x = 0; x < width; x++)
             {
-                double v = cols[x];
-                if (v >= threshold)
-                    sb.Append($"[{colColor}]█[/]");
-                else
-                    sb.Append(" ");
+                bool fill = h[x] > row; // bottom-up fill
+                if (!fill)
+                {
+                    sb.Append(' ');
+                    continue;
+                }
+
+                // Color rules:
+                //  - When crashed & blinking: everything red
+                //  - Otherwise: highlight the rightmost/active column, others blue
+                string color =
+                    (crashed && blinkOn) ? "red" :
+                    (x == lastIdx) ? "aqua" :
+                                            "deepskyblue1";
+
+                sb.Append($"[{color}]█[/]");
             }
+
             sb.Append('\n');
         }
 
-        // Bottom axis
+        // Bottom X-axis
         sb.Append("[grey]└");
         sb.Append(new string('─', width));
         sb.Append("[/]");
         return sb.ToString();
     }
+
 
     static double[] BucketizeMax(List<double> data, int width)
     {
@@ -272,4 +295,90 @@ class Program
         double level = Math.Clamp(Math.Round(v * 8.0 / max), 1, 8);
         return (char)(0x2580 + (int)level); // U+2581..U+2588
     }
+
+    // LINE GRAPH (Stake-like): empty grid + rising polyline.
+    // - Whole history bucketized to width
+    // - Y auto-scales to max (crash or current)
+    // - Current (rightmost) point highlighted
+    // - When crashed && blinkOn: line turns red
+    static string BuildLineGraphGrid(List<double> data, double maxY, int width, int height, bool blinkOn, bool crashed)
+    {
+        if (maxY <= 0) maxY = 1;
+        if (width <= 0 || height <= 0 || data.Count == 0) return "";
+
+        // 1) Bucketize history to 'width' columns using max to preserve spikes
+        var cols = BucketizeMax(data, width);
+
+        // 2) Map column values to grid rows (0 = top, height-1 = bottom)
+        var yRows = new int[width];
+        for (int x = 0; x < width; x++)
+        {
+            double norm = Math.Clamp(cols[x] / maxY, 0, 1);
+            int row = (int)Math.Round((1.0 - norm) * (height - 1)); // higher value -> higher on screen
+            yRows[x] = row;
+        }
+
+        // 3) Prepare grid
+        var grid = new char[height, width];
+        var color = new string[height, width];
+
+        string lineColor = (crashed && blinkOn) ? "red" : "yellow1";
+        string pointColor = (crashed && blinkOn) ? "red" : "aqua";
+        string bridgeColor = (crashed && blinkOn) ? "red" : "yellow1";
+
+        // 4) Draw polyline across columns
+        //    We connect prev -> curr with a slope glyph (╱╲─) and vertical bridges for big jumps.
+        if (width > 0)
+        {
+            // Put an initial dot
+            int y0 = yRows[0];
+            grid[y0, 0] = '•';
+            color[y0, 0] = lineColor;
+
+            for (int x = 1; x < width; x++)
+            {
+                int yPrev = yRows[x - 1];
+                int yCurr = yRows[x];
+
+                // vertical bridge (if jump > 1 row)
+                int yMin = Math.Min(yPrev, yCurr);
+                int yMax = Math.Max(yPrev, yCurr);
+                for (int y = yMin + 1; y < yMax; y++)
+                {
+                    grid[y, x] = '│';
+                    color[y, x] = bridgeColor;
+                }
+
+                // slope char for the step into this column
+                char ch = (yCurr == yPrev) ? '─' : (yCurr < yPrev ? '╱' : '╲');
+                grid[yCurr, x] = ch;
+                color[yCurr, x] = lineColor;
+            }
+
+            // 5) Highlight current point (rightmost column)
+            int lastX = width - 1;
+            int lastY = yRows[lastX];
+            grid[lastY, lastX] = '●';
+            color[lastY, lastX] = pointColor;
+        }
+
+        // 6) Render with axes
+        var sb = new System.Text.StringBuilder();
+        for (int row = 0; row < height; row++)
+        {
+            sb.Append("[grey]│[/]");                        // Y-axis
+            for (int x = 0; x < width; x++)
+            {
+                char ch = grid[row, x];
+                if (ch == '\0') { sb.Append(' '); continue; }
+
+                string c = color[row, x] ?? lineColor;
+                sb.Append('[').Append(c).Append(']').Append(ch).Append("[/]");
+            }
+            sb.Append('\n');
+        }
+        sb.Append("[grey]└").Append(new string('─', width)).Append("[/]"); // X-axis
+        return sb.ToString();
+    }
+
 }
