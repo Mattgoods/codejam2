@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("codejam2")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+46c7613e001051188c1df2db607497801395b768")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e2596c58c180b696926ae154c4a15c747d082445")]
 [assembly: System.Reflection.AssemblyProductAttribute("codejam2")]
 [assembly: System.Reflection.AssemblyTitleAttribute("codejam2")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
