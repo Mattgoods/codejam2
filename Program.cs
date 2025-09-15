@@ -4,6 +4,8 @@ using System.Threading;
 
 namespace CrashGame
 {
+    // Visiually this was a really aesthetically pleasing game to look at,
+    // really great work!
     class Program
     {
         // Player balance is persistent across rounds

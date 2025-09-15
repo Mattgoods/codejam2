@@ -9,11 +9,17 @@ namespace CrashGame
     {
         /// Plays one round of Crash. Handles multiplier growth,
         /// cashout logic, and crash point detection.
-        
+
+        /* Instead of having PlayRound as one big function, I think
+         splitting it up into a few helper functions could help with
+         readability and make it easier to maintain */
+
         public static decimal PlayRound(decimal bet, decimal balance)
         {
             balance -= bet; // Lock bet into pot
 
+            // The logic behind randomizing the crashout for the bets was cool,
+            // very nice work on the equation and I really appreciated the added comments throughout
             var rng = new Random();
             const double MinCrash = 1.20;
             const double MaxCrash = 20.00;

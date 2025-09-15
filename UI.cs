@@ -2,6 +2,9 @@ using Spectre.Console;
 
 namespace CrashGame
 {
+    /*
+     * Really cool welcome screen, I loved how interactive and clean it looked!
+     */
     public static class UI
     {
         /// Displays welcome screen with controls.

@@ -40,6 +40,8 @@ namespace CrashGame
             if (maxY <= 0) maxY = 1;
             if (width <= 0 || height <= 0 || data.Count == 0) return "";
 
+            // I like how you’re calling other functions inside this method,
+            // it keeps the code organized
             var cols = BucketizeMax(data, width);
 
             var yRows = new int[width];
@@ -119,6 +121,10 @@ namespace CrashGame
 
         /// Blink the graph red on crash for effect.
         
+        /*
+         * A few comments explaining the functionality of the code below would
+         * have helped me understand it a bit better
+         */
         public static void BlinkCrash(List<double> points, double crashPoint, int width, int height, LiveDisplayContext ctx, decimal bet, decimal balance)
         {
             for (int i = 0; i < 8; i++)
