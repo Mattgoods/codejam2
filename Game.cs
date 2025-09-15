@@ -26,12 +26,20 @@ namespace CrashGame
             double? cashoutAt = null;
             bool busted = false;
 
+            // Alternatively, using randomized step increments such as:
+            // double value = Random.Shared.NextDouble();
+            // or using planned spike points could differentiate the game play every game or change difficulty but this 
+            // logic is still fitting for the game.
+
             var points = new List<double>(); // Stores multiplier history for graph
 
             var graphPanel = new Panel("").Header("Multiplier").Border(BoxBorder.Rounded).Expand();
             var statusPanel = new Panel("").Border(BoxBorder.Rounded).Expand();
 
             double yMaxSeen = 1.0;
+
+            // Using a struct here to group all of the variables could improve readability here, 
+            // keeps the game loop clean, and easier to debug.
 
             AnsiConsole.Live(new Rows(graphPanel, statusPanel)).Start(ctx =>
             {
@@ -105,6 +113,9 @@ namespace CrashGame
 
                 AnsiConsole.MarkupLine($"\n[bold lime]✅ You cashed out at x{cashoutAt!.Value:F2}[/] for [bold]{win:C}[/] (profit [green]{profit:C}[/]).");
             }
+           // Instead of handling the winnings with an if statement, it may be clearer to use
+           // a helper method to handle the logic and build upon this game in the future, such as adding additional rounds.
+
 
             AnsiConsole.MarkupLine($"[bold]Current Balance:[/] [green]{balance:C}[/]");
             return balance;

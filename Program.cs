@@ -9,6 +9,9 @@ namespace CrashGame
         // Player balance is persistent across rounds
         static decimal Balance = 1000m;
 
+        // Additionally, having a feature where the user could choose a starting value or maybe a randomized value could be 
+        // an element to add flexibility to the game setup 
+
         static void Main()
         {
             UI.Welcome();

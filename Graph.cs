@@ -139,3 +139,5 @@ namespace CrashGame
         }
     }
 }
+
+// The logic of this gameplay is easy to follow in all of the files!
