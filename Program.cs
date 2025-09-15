@@ -6,6 +6,7 @@ namespace CrashGame
 {
     class Program
     {
+
         // Player balance is persistent across rounds
         static decimal Balance = 1000m;
 
@@ -23,6 +24,9 @@ namespace CrashGame
                 AnsiConsole.Clear();
                 AnsiConsole.Write(new FigletText("CRASH").Color(Color.Cyan1));
                 AnsiConsole.MarkupLine($"[grey]Current Balance: [bold green]{Balance:C}[/][/]");
+
+                // Comment: You might want to make a function that creates new TextPrompts in order
+                // to reduce redundancy of different prompts like a CreatePrompt() method
 
                 // User chooses to start or quit
                 var input = AnsiConsole.Prompt(

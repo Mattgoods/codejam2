@@ -5,6 +5,8 @@ using System.Threading;
 
 namespace CrashGame
 {
+
+    // Comment: Awesome implementation of Crash really cool to see
     public static class Game
     {
         /// Plays one round of Crash. Handles multiplier growth,
@@ -13,7 +15,8 @@ namespace CrashGame
         public static decimal PlayRound(decimal bet, decimal balance)
         {
             balance -= bet; // Lock bet into pot
-
+            // Comment: Maybe rename MinCrash and MaxCrash into something like MinCrashMultiplier and MaxCrashMultiplier
+            //to make it a little more clear
             var rng = new Random();
             const double MinCrash = 1.20;
             const double MaxCrash = 20.00;
@@ -48,6 +51,9 @@ namespace CrashGame
                         }
                     }
 
+                    // Comment: Consider extracting the logic to a function for adding the multiplier
+                    //to enhance readability
+
                     // Add current multiplier to history
                     points.Add(mult);
                     if (mult > yMaxSeen) yMaxSeen = mult;
@@ -65,6 +71,10 @@ namespace CrashGame
                     // Render updated graph + status
                     string graphMarkup = Graph.BuildLineGraphGrid(points, Math.Max(crashPoint, mult), width, height, false, false, cashoutAt);
 
+                    // Comment: Consider putting the CASH OUT Button in the Graph.cs file to 
+                    // consolidate all of the buttons and effects in that file
+                    //Otherewise really cool effect
+                    
                     // Flashing "CASH OUT" button
                     bool pulse = (DateTime.UtcNow.Millisecond / 250) % 2 == 0;
                     string button = pulse

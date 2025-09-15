@@ -34,6 +34,8 @@ namespace CrashGame
             return cols;
         }
         /// Draws stake-like line graph with history, crash indicator, and optional cashout marker.
+        /// 
+        // Commment: Awesome implemntation of the graph and visualization
         
         public static string BuildLineGraphGrid(List<double> data, double maxY, int width, int height, bool blinkOn, bool crashed, double? cashoutAt = null)
         {
@@ -52,6 +54,9 @@ namespace CrashGame
 
             var grid = new char[height, width];
             var color = new string[height, width];
+
+            //Comment: Maybe group these colors into a struct or class for better organization
+            // which allows more colors and diversity and easier to manage
 
             string lineColor = (crashed && blinkOn) ? "red" : "yellow1";
             string pointColor = (crashed && blinkOn) ? "red" : "aqua";
@@ -118,6 +123,8 @@ namespace CrashGame
         }
 
         /// Blink the graph red on crash for effect.
+        /// 
+        // Commnet: Super cool effect.
         
         public static void BlinkCrash(List<double> points, double crashPoint, int width, int height, LiveDisplayContext ctx, decimal bet, decimal balance)
         {
